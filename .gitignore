@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# IDE
+.idea/
+
+# ArcGIS Pro test data & generated files
+APRX/
+*.aprx
+translate_run.log
+
+# Translation cache (user-specific, potentially large)
+gis_translate_to_*.json
+pt_en_cache.json
+
+# Secrets
+.env
