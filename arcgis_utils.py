@@ -242,6 +242,11 @@ def apply_subtype_names(ds_path: str, mapping: dict[str, str]) -> int:
                                     field_name, code, ds_path, e,
                                 )
                         if domain is not None:
+                            # Representation rules domains (RuleID field) are
+                            # system-managed and cannot be re-assigned via
+                            # AssignDomainToField — skip them silently.
+                            if getattr(domain, "domainType", "") == "RepresentationRules":
+                                continue
                             try:
                                 arcpy.management.AssignDomainToField(
                                     ds_path, field_name, domain.name, code
