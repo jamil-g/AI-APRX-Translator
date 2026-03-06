@@ -115,7 +115,7 @@ class TranslateProject:
         p_key = arcpy.Parameter(
             displayName   = "API Key",
             name          = "api_key",
-            datatype      = "GPStringHidden",
+            datatype      = "GPString",
             parameterType = "Required",
             direction     = "Input",
         )
@@ -137,15 +137,15 @@ class TranslateProject:
             src = Path(p_input.valueAsText)
             p_output.value = str(src.with_stem(src.stem + "_translated"))
 
-        # Pre-fill API key from environment variable when the user hasn't
-        # typed their own key.  Switching provider updates the key accordingly.
-        if not p_key.altered:
+        # When the user switches provider, update the key to match that
+        # provider's environment variable (overrides whatever was shown before).
+        if p_provider.altered:
             provider = p_provider.valueAsText or "OpenAI"
             if provider == "Claude (Anthropic)":
                 env_key = os.environ.get("ANTHROPIC_API_KEY", "")
             else:
                 env_key = os.environ.get("OPENAI_API_KEY", "")
-            p_key.value = env_key  # blank if not set — user must fill it in
+            p_key.value = env_key
 
     def updateMessages(self, parameters):
         pass
