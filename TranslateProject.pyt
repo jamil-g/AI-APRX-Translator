@@ -63,6 +63,7 @@ class TranslateProject:
     # ── Parameters ────────────────────────────────────────────────────────────
 
     def getParameterInfo(self):
+        import os
         import arcpy
 
         # 0 — input project file
@@ -109,7 +110,8 @@ class TranslateProject:
         p_provider.filter.list = ["OpenAI", "Claude (Anthropic)"]
         p_provider.value       = "OpenAI"
 
-        # 4 — API key (masked); required — without it the AI cannot be called
+        # 4 — API key (masked); required — without it the AI cannot be called.
+        #     Pre-filled from OPENAI_API_KEY on load (matches default provider).
         p_key = arcpy.Parameter(
             displayName   = "API Key",
             name          = "api_key",
@@ -117,6 +119,7 @@ class TranslateProject:
             parameterType = "Required",
             direction     = "Input",
         )
+        p_key.value = os.environ.get("OPENAI_API_KEY", "")
 
         return [p_input, p_output, p_target, p_provider, p_key]
 
