@@ -124,12 +124,25 @@ class TranslateProject:
         return True
 
     def updateParameters(self, parameters):
-        """Auto-suggest output path when input is filled in."""
-        p_input, p_output, *_ = parameters
+        """Auto-suggest output path; pre-populate API key from environment."""
+        import os
+        p_input, p_output, _target, p_provider, p_key = parameters
+
+        # Auto-suggest output path when input is filled in
         if p_input.altered and not p_output.altered and p_input.valueAsText:
             from pathlib import Path
             src = Path(p_input.valueAsText)
             p_output.value = str(src.with_stem(src.stem + "_translated"))
+
+        # Pre-fill API key from environment variable when the user hasn't
+        # typed their own key.  Switching provider updates the key accordingly.
+        if not p_key.altered:
+            provider = p_provider.valueAsText or "OpenAI"
+            if provider == "Claude (Anthropic)":
+                env_key = os.environ.get("ANTHROPIC_API_KEY", "")
+            else:
+                env_key = os.environ.get("OPENAI_API_KEY", "")
+            p_key.value = env_key  # blank if not set — user must fill it in
 
     def updateMessages(self, parameters):
         pass
