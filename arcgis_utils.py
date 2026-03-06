@@ -180,10 +180,20 @@ def apply_subtype_names(ds_path: str, mapping: dict[str, str]) -> int:
     ArcPy has no direct rename function; the approach is RemoveSubtype +
     AddSubtype with the same code.  Field default values and domain assignments
     for the subtype are re-applied after the rename.
+
+    Edge cases handled:
+    - Default subtype: temporarily reassigned before removal, restored after.
+    - Domain/field type mismatch: each field restore is attempted individually;
+      failures are logged as warnings but do not block the rename.
     """
     changed = 0
     try:
         subtypes = arcpy.da.ListSubtypes(ds_path)
+        try:
+            default_code = arcpy.Describe(ds_path).defaultSubtypeCode
+        except Exception:
+            default_code = None
+
         for code, info in subtypes.items():
             if code is None:
                 continue
@@ -194,22 +204,57 @@ def apply_subtype_names(ds_path: str, mapping: dict[str, str]) -> int:
             changed += 1
             if not DRY_RUN:
                 try:
-                    # Capture field defaults/domains before removing
                     field_values = info.get("FieldValues", {})
+
+                    # RemoveSubtype rejects the default subtype code — temporarily
+                    # switch the default to another code before removing.
+                    swapped_default = False
+                    if code == default_code:
+                        other = next((c for c in subtypes if c is not None and c != code), None)
+                        if other is None:
+                            logger.warning(
+                                "Subtype rename skipped for code %s in '%s': "
+                                "cannot remove the only/default subtype.",
+                                code, ds_path,
+                            )
+                            changed -= 1
+                            continue
+                        arcpy.management.SetDefaultSubtype(ds_path, other)
+                        swapped_default = True
+
                     arcpy.management.RemoveSubtype(ds_path, code)
                     arcpy.management.AddSubtype(ds_path, code, new_name)
-                    # Restore field defaults and domain assignments
+
+                    if swapped_default:
+                        arcpy.management.SetDefaultSubtype(ds_path, code)
+
+                    # Restore field defaults and domain assignments individually so
+                    # a type-mismatch on one field doesn't silently block the rest.
                     for field_name, (default_val, domain) in field_values.items():
                         if default_val is not None:
-                            arcpy.management.AssignDefaultToField(
-                                ds_path, field_name, default_val, code
-                            )
+                            try:
+                                arcpy.management.AssignDefaultToField(
+                                    ds_path, field_name, default_val, code
+                                )
+                            except Exception as e:
+                                logger.warning(
+                                    "Could not restore default for field '%s' subtype %s in '%s': %s",
+                                    field_name, code, ds_path, e,
+                                )
                         if domain is not None:
-                            arcpy.management.AssignDomainToField(
-                                ds_path, field_name, domain.name, code
-                            )
+                            try:
+                                arcpy.management.AssignDomainToField(
+                                    ds_path, field_name, domain.name, code
+                                )
+                            except Exception as e:
+                                logger.warning(
+                                    "Could not restore domain '%s' for field '%s' subtype %s in '%s': %s",
+                                    domain.name, field_name, code, ds_path, e,
+                                )
+
                 except Exception as e:
                     logger.warning("Subtype rename failed for code %s in '%s': %s", code, ds_path, e)
+                    changed -= 1
     except Exception:
         return 0
     return changed
