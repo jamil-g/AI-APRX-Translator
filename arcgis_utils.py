@@ -189,10 +189,6 @@ def apply_subtype_names(ds_path: str, mapping: dict[str, str]) -> int:
     changed = 0
     try:
         subtypes = arcpy.da.ListSubtypes(ds_path)
-        try:
-            default_code = arcpy.Describe(ds_path).defaultSubtypeCode
-        except Exception:
-            default_code = None
 
         for code, info in subtypes.items():
             if code is None:
@@ -206,10 +202,14 @@ def apply_subtype_names(ds_path: str, mapping: dict[str, str]) -> int:
                 try:
                     field_values = info.get("FieldValues", {})
 
-                    # RemoveSubtype rejects the default subtype code — temporarily
-                    # switch the default to another code before removing.
+                    # RemoveSubtype rejects the default subtype code.  Try it
+                    # directly first; if it fails, swap the default to another
+                    # code and retry once — more reliable than reading
+                    # defaultSubtypeCode upfront (that attribute can be absent).
                     swapped_default = False
-                    if code == default_code:
+                    try:
+                        arcpy.management.RemoveSubtype(ds_path, code)
+                    except Exception:
                         other = next((c for c in subtypes if c is not None and c != code), None)
                         if other is None:
                             logger.warning(
@@ -221,8 +221,8 @@ def apply_subtype_names(ds_path: str, mapping: dict[str, str]) -> int:
                             continue
                         arcpy.management.SetDefaultSubtype(ds_path, other)
                         swapped_default = True
+                        arcpy.management.RemoveSubtype(ds_path, code)
 
-                    arcpy.management.RemoveSubtype(ds_path, code)
                     arcpy.management.AddSubtype(ds_path, code, new_name)
 
                     if swapped_default:
