@@ -33,18 +33,20 @@ Translate every visible string in an **ArcGIS Pro project file (`.aprx`)** from 
 ## Setup
 
 1. Clone or download this repository.
-2. Install the OpenAI SDK inside ArcGIS Pro's conda environment:
+2. Install the required SDKs inside ArcGIS Pro's conda environment:
    ```
    conda activate arcgispro-py3
-   pip install openai
+   pip install -r requirements.txt
    ```
-3. Set your OpenAI API key:
-   ```
-   set OPENAI_API_KEY=sk-...
-   ```
-   Or copy `.env.example` to `.env` and fill in the key (if your launcher reads `.env` files).
+3. In ArcGIS Pro, go to **Insert → Toolbox → Add Toolbox** and select `TranslateProject.pyt`.
+4. Enter your API key directly in the **Geoprocessing pane** when running the tool.
 
-4. In ArcGIS Pro, go to **Insert → Toolbox → Add Toolbox** and select `TranslateProject.pyt`.
+   **Optional — skip step 4 on every run** by setting the key as an environment variable once:
+   ```
+   set OPENAI_API_KEY=sk-...        # for OpenAI
+   set ANTHROPIC_API_KEY=sk-ant-... # for Claude
+   ```
+   The toolbox will detect it automatically and pre-fill the key field.
 
 ---
 
@@ -60,7 +62,7 @@ Open **GIS Project Translator → Translate ArcGIS Project** and fill in:
 | Output Project (.aprx) | Where to save the translated copy (auto-suggested) |
 | Target Language | Any of ~80 supported languages |
 | AI Provider | `OpenAI` or `Claude (Anthropic)` |
-| API Key | Your OpenAI or Anthropic API key (masked) |
+| API Key | Your API key (masked). Auto-loaded from `OPENAI_API_KEY` or `ANTHROPIC_API_KEY` environment variable if set — you can override it by typing your own. |
 
 The source language is **auto-detected** — no need to specify it.
 
