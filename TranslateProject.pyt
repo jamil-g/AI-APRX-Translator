@@ -95,9 +95,30 @@ class TranslateProject:
         )
         p_target.filter.type = "ValueList"
         p_target.filter.list = LANGUAGES
-        p_target.value       = "English"             # sensible default
+        p_target.value       = "English"
 
-        return [p_input, p_output, p_target]
+        # 3 — AI provider
+        p_provider = arcpy.Parameter(
+            displayName   = "AI Provider",
+            name          = "ai_provider",
+            datatype      = "GPString",
+            parameterType = "Required",
+            direction     = "Input",
+        )
+        p_provider.filter.type = "ValueList"
+        p_provider.filter.list = ["OpenAI", "Claude (Anthropic)"]
+        p_provider.value       = "OpenAI"
+
+        # 4 — API key (masked); required — without it the AI cannot be called
+        p_key = arcpy.Parameter(
+            displayName   = "API Key",
+            name          = "api_key",
+            datatype      = "GPStringHidden",
+            parameterType = "Required",
+            direction     = "Input",
+        )
+
+        return [p_input, p_output, p_target, p_provider, p_key]
 
     def isLicensed(self):
         return True
@@ -121,4 +142,6 @@ class TranslateProject:
             aprx_input      = parameters[0].valueAsText,
             aprx_output     = parameters[1].valueAsText,
             target_language = parameters[2].valueAsText or "English",
+            provider        = parameters[3].valueAsText or "OpenAI",
+            api_key         = parameters[4].valueAsText,
         )

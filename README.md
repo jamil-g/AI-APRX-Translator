@@ -59,6 +59,8 @@ Open **GIS Project Translator → Translate ArcGIS Project** and fill in:
 | Input Project (.aprx) | The project you want to translate |
 | Output Project (.aprx) | Where to save the translated copy (auto-suggested) |
 | Target Language | Any of ~80 supported languages |
+| AI Provider | `OpenAI` or `Claude (Anthropic)` |
+| API Key | Your OpenAI or Anthropic API key (masked) |
 
 The source language is **auto-detected** — no need to specify it.
 
@@ -72,6 +74,8 @@ main(
     aprx_input      = r"C:\path\to\project.aprx",
     aprx_output     = r"C:\path\to\project_translated.aprx",
     target_language = "Hebrew",
+    provider        = "OpenAI",          # or "Claude (Anthropic)"
+    api_key         = "sk-...",
 )
 ```
 

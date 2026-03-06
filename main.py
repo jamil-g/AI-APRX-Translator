@@ -4,18 +4,19 @@ main.py — Translate all GIS strings in an ArcGIS Pro project to a target langu
 Pipeline:
   1. Collect  — walk every map; gather layer names, table names, symbology
                 labels, field aliases (local data only), and subtype names.
-  2. Translate — send the deduplicated list to OpenAI in one batched call
-                (cached results never hit the API again).
+  2. Translate — send the deduplicated list to OpenAI or Claude in one batched
+                call (cached results never hit the API again).
   3. Apply    — write every translation back; save a copy of the project.
 
 Note on field aliases:
   Aliases for feature-service layers (HTTP/HTTPS sources) are defined on the
   service endpoint and cannot be overridden at the project level — they are
   skipped.  Aliases for local geodatabase layers are written directly into the
-  GDB schema via AlterField(), so any project that opens the data sees Hebrew.
+  GDB schema via AlterField(), so any project that opens the data sees the
+  translated text.
 
 Entry points:
-  • ArcGIS toolbox  → TranslateProject.pyt calls main(aprx_input, aprx_output, target_language)
+  • ArcGIS toolbox  → TranslateProject.pyt calls main(...)
   • Command line    → python main.py  (reads arcpy tool parameters)
 """
 from __future__ import annotations
@@ -178,7 +179,13 @@ def _apply(mapping: dict, layer_jobs, table_jobs, sym_jobs, field_alias_jobs, su
 
 # ── Entry point ───────────────────────────────────────────────────────────────
 
-def main(aprx_input: str, aprx_output: str, target_language: str = "English") -> None:
+def main(
+    aprx_input: str,
+    aprx_output: str,
+    target_language: str = "English",
+    provider: str = "OpenAI",
+    api_key: str = "",
+) -> None:
     if DRY_RUN:
         logger.info("DRY RUN — no changes will be written.")
 
@@ -202,8 +209,11 @@ def main(aprx_input: str, aprx_output: str, target_language: str = "English") ->
     )
 
     # 2) Translate (batched + cached)
-    logger.info("Translating %d unique string(s) → %s…", len(set(to_translate)), target_language)
-    mapping = translate_batch(to_translate, target_language)
+    logger.info(
+        "Translating %d unique string(s) → %s via %s…",
+        len(set(to_translate)), target_language, provider,
+    )
+    mapping = translate_batch(to_translate, target_language, provider, api_key)
 
     # 3) Apply
     logger.info("Applying translations…")
@@ -222,4 +232,6 @@ if __name__ == "__main__":
         aprx_input      = arcpy.GetParameterAsText(0),
         aprx_output     = arcpy.GetParameterAsText(1),
         target_language = arcpy.GetParameterAsText(2) or "English",
+        provider        = arcpy.GetParameterAsText(3) or "OpenAI",
+        api_key         = arcpy.GetParameterAsText(4),
     )
